@@ -22,6 +22,7 @@ mcp-bench = "mcp_bench.cli:app"
 [project.optional-dependencies]
 dev = [
     "pytest>=8.2",
+    "pytest-timeout>=2.3",
     "ruff>=0.4",
     "black>=24.4",
 ]
@@ -36,3 +37,4 @@ line-length = 100
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
+timeout = 10
