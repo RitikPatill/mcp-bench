@@ -2,7 +2,17 @@
 
 A web-based eval harness for Model Context Protocol (MCP) servers.
 
-> **Status:** M1 complete — package scaffold, config loader, and dev toolchain in place. Active development toward M2.
+> **Status:** M2 complete — subprocess-based MCP stdio client with JSON-RPC transport, full handshake, and tool-call support. Active development toward M3.
+
+## What works (M2)
+
+- **`MCPClient`** (`mcp_bench/mcp_client.py`) — context-manager class that launches any stdio MCP server as a subprocess and speaks JSON-RPC 2.0 over stdin/stdout. Supports:
+  - `initialize` → `notifications/initialized` handshake (MCP protocol version `2024-11-05`)
+  - `list_tools()` — returns the server's tool list
+  - `call_tool(name, arguments)` — calls a tool and returns the result dict
+  - `MCPError` raised on JSON-RPC error responses
+- **Toy MCP server** (`tests/servers/toy_server.py`) — pure stdlib server implementing `echo` tool; used as the test fixture (no npm, no network required).
+- **5 hermetic unit tests** in `tests/test_mcp_client.py` — all pass offline.
 
 ## What works (M1)
 
@@ -60,7 +70,7 @@ MCP Bench uses an LLM-as-judge approach: each task carries a natural-language ru
 
 ## Roadmap
 
-- **M2** — MCP stdio transport client (JSON-RPC subprocess)
+- **M2** ✅ — MCP stdio transport client (JSON-RPC subprocess)
 - **M3** — Anthropic agent loop with tool-use
 - **M4** — YAML eval suite loader + schema
 - **M5** — SQLite persistence (runs, traces, scores)
