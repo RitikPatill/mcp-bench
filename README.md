@@ -2,7 +2,19 @@
 
 A web-based eval harness for Model Context Protocol (MCP) servers.
 
-> **Status:** M2 complete — subprocess-based MCP stdio client with JSON-RPC transport, full handshake, and tool-call support. Active development toward M3.
+> **Status:** M3 complete — Anthropic agent loop with tool-use. The agent converts MCP tool schemas to Claude tool specs, drives the tool-use loop end-to-end, and returns a structured `Transcript`. Active development toward M4.
+
+## What works (M3)
+
+- **`run_agent(prompt, mcp_client, ...)`** (`mcp_bench/agent.py`) — drives a Claude model through repeated `messages.create` calls, dispatches every `tool_use` block back through `MCPClient.call_tool`, and returns a `Transcript` with:
+  - Full Anthropic messages list (alternating user / assistant turns)
+  - `ToolCallRecord` list (tool name, id, arguments, raw MCP result)
+  - Cumulative `input_tokens` / `output_tokens`
+  - `stop_reason`: `"end_turn"` | `"max_tokens"` | `"stop_sequence"` | `"max_iterations"`
+- **`_mcp_tools_to_anthropic`** — converts MCP `inputSchema` (camelCase) to Anthropic `input_schema` (snake_case).
+- **`max_iterations` guard** — prevents infinite loops against buggy servers.
+- **`run_agent`, `Transcript`, and `ToolCallRecord`** exported from `mcp_bench` package root.
+- **4 unit tests** in `tests/test_agent.py` — schema conversion, dataclass construction, defaults; plus a live integration test (skipped without `ANTHROPIC_API_KEY`).
 
 ## What works (M2)
 
@@ -71,7 +83,7 @@ MCP Bench uses an LLM-as-judge approach: each task carries a natural-language ru
 ## Roadmap
 
 - **M2** ✅ — MCP stdio transport client (JSON-RPC subprocess)
-- **M3** — Anthropic agent loop with tool-use
+- **M3** ✅ — Anthropic agent loop with tool-use
 - **M4** — YAML eval suite loader + schema
 - **M5** — SQLite persistence (runs, traces, scores)
 - **M6** — LLM-as-judge grader
