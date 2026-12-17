@@ -2,7 +2,16 @@
 
 A web-based eval harness for Model Context Protocol (MCP) servers.
 
-> **Status:** M3 complete — Anthropic agent loop with tool-use. The agent converts MCP tool schemas to Claude tool specs, drives the tool-use loop end-to-end, and returns a structured `Transcript`. Active development toward M4.
+> **Status:** M4 complete — trace capture + SQLite store. Every LLM turn, tool call, and tool result is persisted with wall-clock timestamps and token counts. Pydantic models cover the full data layer. Active development toward M5.
+
+## What works (M4)
+
+- **Pydantic models** (`mcp_bench/models.py`) — `Suite`, `Run`, `TraceEvent`, `Score`; UUID defaults, UTC datetime defaults, no ORM.
+- **SQLite repository** (`mcp_bench/store.py`) — `Store` class with `migrate()` (idempotent), CRUD for all four tables. Database defaults to `~/.mcp-bench/bench.db`. All datetimes as ISO-8601 strings; `payload` as JSON text; autocommit mode.
+- **Instrumented agent** (`mcp_bench/agent.py`) — `run_agent()` accepts optional `store` and `run_id`; emits one `TraceEvent` per LLM turn (with per-turn `input_tokens`/`output_tokens` and `duration_ms`), one per `tool_use` dispatch, and one per `tool_result`. On completion updates the `Run` row with final token counts and `finished_at`.
+- **12 unit tests** in `tests/test_store.py` — schema migration idempotency, run CRUD, trace event ordering, suite upsert, score upsert, `suite_id` filter — all pass offline (no API key).
+- **Integration test** in `tests/test_agent_store.py` — verifies a live `run_agent` call writes `llm_turn` and `tool_use` events with correct token counts and updates the `Run` row; skipped without `ANTHROPIC_API_KEY`.
+- **Package re-exports** — `Suite`, `Run`, `TraceEvent`, `Score`, `Store` available from `mcp_bench` root.
 
 ## What works (M3)
 
@@ -84,8 +93,8 @@ MCP Bench uses an LLM-as-judge approach: each task carries a natural-language ru
 
 - **M2** ✅ — MCP stdio transport client (JSON-RPC subprocess)
 - **M3** ✅ — Anthropic agent loop with tool-use
-- **M4** — YAML eval suite loader + schema
-- **M5** — SQLite persistence (runs, traces, scores)
+- **M4** ✅ — Trace capture + SQLite store (Pydantic models, repository layer, instrumented agent)
+- **M5** — YAML eval suite loader + schema
 - **M6** — LLM-as-judge grader
 - **M7** — FastAPI backend (`/suites`, `/runs`, `/traces`, `/score`)
 - **M8** — Streamlit dashboard (scorecard, trace timeline)
