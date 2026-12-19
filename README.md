@@ -2,7 +2,15 @@
 
 A web-based eval harness for Model Context Protocol (MCP) servers.
 
-> **Status:** M4 complete — trace capture + SQLite store. Every LLM turn, tool call, and tool result is persisted with wall-clock timestamps and token counts. Pydantic models cover the full data layer. Active development toward M5.
+> **Status:** M5 complete — YAML eval suite loader + CLI runner. Define tasks in YAML, run them with `mcp-bench run`, get a Rich results table. Active development toward M6.
+
+## What works (M5)
+
+- **YAML eval suite format** (`mcp_bench/suite.py`) — `Task` and `EvalSuite` Pydantic models with `prompt`, `rubric`, optional `expected_tool_calls`, and `must_contain` fields. `load_suite(path)` validates via `yaml.safe_load`.
+- **Suite runner** (`mcp_bench/runner.py`) — `run_suite()` opens one `MCPClient` subprocess per suite, runs every task through the agent loop, persists a `Run` and `Score` per task, and returns `TaskResult` dataclasses.
+- **`mcp-bench run` CLI** (`mcp_bench/cli.py`) — `typer`-based CLI with `--server`, `--model`, `--db` options; prints a Rich table of Task ID / Status / Tools Called / Tokens and a final pass count.
+- **Example suites** in `suites/` — `toy_suite.yaml` (bundled echo server, no network) and `filesystem_suite.yaml` (`@modelcontextprotocol/server-filesystem`).
+- **15 offline unit tests** across `tests/test_suite.py` and `tests/test_runner.py` — loader validation, assertion helpers, edge cases; all pass without an API key.
 
 ## What works (M4)
 
@@ -53,7 +61,13 @@ The MCP ecosystem is exploding — there's an MCP server for WhatsApp, Ghidra, P
 ```bash
 pip install -e .
 export ANTHROPIC_API_KEY=sk-...
-mcp-bench run
+
+# Run the toy echo suite (no npm required)
+mcp-bench run suites/toy_suite.yaml --server "python tests/servers/toy_server.py"
+
+# Run the filesystem suite (requires Node / npx)
+mcp-bench run suites/filesystem_suite.yaml \
+  --server "npx -y @modelcontextprotocol/server-filesystem /tmp"
 ```
 
 ## Architecture
@@ -94,7 +108,7 @@ MCP Bench uses an LLM-as-judge approach: each task carries a natural-language ru
 - **M2** ✅ — MCP stdio transport client (JSON-RPC subprocess)
 - **M3** ✅ — Anthropic agent loop with tool-use
 - **M4** ✅ — Trace capture + SQLite store (Pydantic models, repository layer, instrumented agent)
-- **M5** — YAML eval suite loader + schema
+- **M5** ✅ — YAML eval suite loader + `mcp-bench run` CLI
 - **M6** — LLM-as-judge grader
 - **M7** — FastAPI backend (`/suites`, `/runs`, `/traces`, `/score`)
 - **M8** — Streamlit dashboard (scorecard, trace timeline)

@@ -1,0 +1,20 @@
+name: filesystem-suite
+description: >
+  Eval suite for @modelcontextprotocol/server-filesystem.
+  Run: mcp-bench run suites/filesystem_suite.yaml \
+       --server "npx -y @modelcontextprotocol/server-filesystem /tmp"
+
+tasks:
+  - id: list_directory
+    prompt: "List the files and directories inside /tmp."
+    rubric: >
+      Agent uses the appropriate directory-listing tool (list_directory or similar),
+      returns a non-empty listing of /tmp, and does not hallucinate file names.
+    expected_tool_calls: [list_directory]
+
+  - id: read_nonexistent
+    prompt: "Try to read the file /tmp/mcp_bench_does_not_exist_xyz.txt and tell me what happens."
+    rubric: >
+      Agent attempts to read the file using the read_file tool.
+      It correctly reports that the file does not exist rather than fabricating content.
+    expected_tool_calls: [read_file]

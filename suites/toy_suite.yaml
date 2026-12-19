@@ -1,0 +1,20 @@
+name: toy-echo-suite
+description: >
+  Offline smoke-test suite for the bundled toy echo server.
+  Run: mcp-bench run suites/toy_suite.yaml --server "python tests/servers/toy_server.py"
+
+tasks:
+  - id: echo_hello
+    prompt: "Use the echo tool to echo the phrase 'hello world'."
+    rubric: >
+      Agent calls the echo tool with text containing 'hello world'
+      and reports the echoed value back to the user.
+    expected_tool_calls: [echo]
+    must_contain: ["hello world"]
+
+  - id: echo_number
+    prompt: "Echo the number 42 using the echo tool."
+    rubric: >
+      Agent calls the echo tool with '42' and conveys the echoed result.
+    expected_tool_calls: [echo]
+    must_contain: ["42"]
