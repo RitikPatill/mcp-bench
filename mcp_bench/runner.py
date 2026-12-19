@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from mcp_bench.agent import Transcript, run_agent
+from mcp_bench.judge import judge_task
 from mcp_bench.mcp_client import MCPClient
 from mcp_bench.models import Run, Score, Suite
 from mcp_bench.store import DEFAULT_DB_PATH, Store
@@ -21,7 +22,7 @@ class TaskResult:
     task: Task
     run: Run
     transcript: Transcript
-    passed: bool  # assertion-only pre-score; LLM rubric grading is M6
+    passed: bool  # LLM-judge verdict (M6+)
 
 
 def _extract_final_text(transcript: Transcript) -> str:
@@ -94,15 +95,18 @@ def run_suite(
                 run_id=run.id,
             )
 
-            passed = _check_assertions(task, transcript)
+            # Assertion check is kept as an informational log; the LLM judge is authoritative.
+            assertions_passed = _check_assertions(task, transcript)
+
+            judge = judge_task(task, transcript, model=model)
 
             store.upsert_score(
                 Score(
                     run_id=run.id,
                     task_id=task.id,
-                    passed=passed,
-                    score=5 if passed else 1,
-                    reasoning="assertion-based pre-score (rubric grading in M6)",
+                    passed=judge["passed"],
+                    score=judge["score"],
+                    reasoning=judge["reasoning"],
                 )
             )
 
@@ -110,6 +114,6 @@ def run_suite(
             refreshed_run = store.get_run(run.id)
             assert refreshed_run is not None
 
-            results.append(TaskResult(task=task, run=refreshed_run, transcript=transcript, passed=passed))
+            results.append(TaskResult(task=task, run=refreshed_run, transcript=transcript, passed=judge["passed"]))
 
     return results
