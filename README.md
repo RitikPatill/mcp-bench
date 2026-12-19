@@ -2,7 +2,15 @@
 
 A web-based eval harness for Model Context Protocol (MCP) servers.
 
-> **Status:** M5 complete — YAML eval suite loader + CLI runner. Define tasks in YAML, run them with `mcp-bench run`, get a Rich results table. Active development toward M6.
+> **Status:** M6 complete — LLM-as-judge grader wired into the suite runner. Every task is now scored by Claude at temperature 0 against its rubric, returning a pass/fail verdict, a 1–5 score, and a reasoning string stored in SQLite.
+
+## What works (M6)
+
+- **LLM-as-judge grader** (`mcp_bench/judge.py`) — `judge_task(task, transcript)` calls Claude at temperature 0 with a structured `submit_score` tool, returning a `JudgeResult` TypedDict with `passed` (bool), `score` (1–5), and `reasoning` (str).
+- **Rubric-driven scoring** — the judge prompt instructs Claude to use the full 1–5 scale (3 = acceptable, 5 = exemplary, not the default), and explicitly guards against position bias (favouring early tool calls).
+- **Guaranteed structured output** — `tool_choice={"type": "any"}` forces at least one tool call, eliminating regex-parsing fragility. A defensive fallback handles the unreachable no-tool-call case.
+- **Runner integration** — `run_suite()` now calls `judge_task` after every agent run; the LLM verdict replaces the previous assertion-only score. `_check_assertions` is kept as an informational helper.
+- **7 offline unit tests** in `tests/test_judge.py` — `_format_transcript` coverage for string content, tool_use, tool_result, and mixed blocks; `judge_task` happy-path, fallback, and temperature-zero enforcement; all pass without an API key. One live integration test (skipped without `ANTHROPIC_API_KEY`).
 
 ## What works (M5)
 
@@ -109,7 +117,7 @@ MCP Bench uses an LLM-as-judge approach: each task carries a natural-language ru
 - **M3** ✅ — Anthropic agent loop with tool-use
 - **M4** ✅ — Trace capture + SQLite store (Pydantic models, repository layer, instrumented agent)
 - **M5** ✅ — YAML eval suite loader + `mcp-bench run` CLI
-- **M6** — LLM-as-judge grader
+- **M6** ✅ — LLM-as-judge grader
 - **M7** — FastAPI backend (`/suites`, `/runs`, `/traces`, `/score`)
 - **M8** — Streamlit dashboard (scorecard, trace timeline)
 - **M9** — Example suites (filesystem-MCP, toy MCP) + docs
