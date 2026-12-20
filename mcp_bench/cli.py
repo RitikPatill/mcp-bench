@@ -7,6 +7,8 @@ from pathlib import Path
 
 import typer
 
+from mcp_bench.store import DEFAULT_DB_PATH
+
 app = typer.Typer(name="mcp-bench", help="Eval harness for MCP servers.")
 
 
@@ -67,3 +69,41 @@ def run(
 
     console.print(table)
     console.print(f"\n[bold]{passed_count}/{len(results)} tasks passed[/bold]")
+
+
+@app.command()
+def ui(
+    port: int = typer.Option(8501, help="Streamlit port"),
+    api_port: int = typer.Option(8000, help="FastAPI API port"),
+    db: Path = typer.Option(DEFAULT_DB_PATH, help="SQLite DB path"),
+) -> None:
+    """Start the MCP Bench web dashboard (FastAPI + Streamlit)."""
+    import os
+    import subprocess
+    import threading
+    import time
+
+    import uvicorn
+
+    from mcp_bench.api import app as fastapi_app
+    from mcp_bench.api import init_store
+
+    init_store(db)
+
+    def _run_api() -> None:
+        uvicorn.run(fastapi_app, host="127.0.0.1", port=api_port, log_level="warning")
+
+    t = threading.Thread(target=_run_api, daemon=True)
+    t.start()
+    time.sleep(1)  # give uvicorn a moment to bind
+
+    dashboard_path = Path(__file__).parent / "dashboard.py"
+    env = {
+        **os.environ,
+        "MCP_BENCH_API_URL": f"http://127.0.0.1:{api_port}",
+    }
+    subprocess.run(
+        ["streamlit", "run", str(dashboard_path), f"--server.port={port}"],
+        env=env,
+        check=True,
+    )
