@@ -2,7 +2,19 @@
 
 A web-based eval harness for Model Context Protocol (MCP) servers.
 
-> **Status:** M6 complete — LLM-as-judge grader wired into the suite runner. Every task is now scored by Claude at temperature 0 against its rubric, returning a pass/fail verdict, a 1–5 score, and a reasoning string stored in SQLite.
+> **Status:** M7 complete — FastAPI backend + Streamlit dashboard. Run `mcp-bench ui` to open the web dashboard on :8501 backed by an API on :8000.
+
+## What works (M7)
+
+- **FastAPI API** (`mcp_bench/api.py`) — REST endpoints for suites, runs, traces, scores, job polling, and two-run comparison. All state served from the SQLite store. `POST /runs` spawns a background thread and returns a `job_id` immediately; poll `GET /jobs/{job_id}` for status.
+- **Streamlit dashboard** (`mcp_bench/dashboard.py`) — five pages via sidebar navigation:
+  - **Run Suite** — pick a YAML path + server command, click Run, watch live job polling with spinner.
+  - **Run History** — interactive dataframe of all runs; click a row to select for Scorecard/Trace.
+  - **Scorecard** — per-run pass/fail table with ⭐ scores and reasoning, summary metrics.
+  - **Trace Viewer** — colour-coded event bubbles (blue = LLM turn, orange = tool use, green = tool result) with token counts and latencies.
+  - **Compare** — side-by-side two-run diff table with Δ column highlighted green/red.
+- **`mcp-bench ui` CLI command** — starts FastAPI via `uvicorn` in a daemon thread then launches Streamlit as a subprocess; Ctrl-C stops both.
+- **10 offline unit tests** in `tests/test_api.py` — all GET endpoints, seeded data, compare diff shape, 404 paths; pass without an API key in < 2 s.
 
 ## What works (M6)
 
@@ -76,6 +88,10 @@ mcp-bench run suites/toy_suite.yaml --server "python tests/servers/toy_server.py
 # Run the filesystem suite (requires Node / npx)
 mcp-bench run suites/filesystem_suite.yaml \
   --server "npx -y @modelcontextprotocol/server-filesystem /tmp"
+
+# Open the web dashboard
+mcp-bench ui
+# → Streamlit on http://localhost:8501, API on http://localhost:8000
 ```
 
 ## Architecture
@@ -118,6 +134,6 @@ MCP Bench uses an LLM-as-judge approach: each task carries a natural-language ru
 - **M4** ✅ — Trace capture + SQLite store (Pydantic models, repository layer, instrumented agent)
 - **M5** ✅ — YAML eval suite loader + `mcp-bench run` CLI
 - **M6** ✅ — LLM-as-judge grader
-- **M7** — FastAPI backend (`/suites`, `/runs`, `/traces`, `/score`)
-- **M8** — Streamlit dashboard (scorecard, trace timeline)
-- **M9** — Example suites (filesystem-MCP, toy MCP) + docs
+- **M7** ✅ — FastAPI backend + Streamlit dashboard (`mcp-bench ui`)
+- **M8** — Example suites (filesystem-MCP, toy MCP) + docs
+- **M9** — CI integration, OpenAI model support
